@@ -1,5 +1,7 @@
 # Stillwater
 
+[![CI](https://github.com/roguehunter7/stillwater/actions/workflows/ci.yml/badge.svg)](https://github.com/roguehunter7/stillwater/actions/workflows/ci.yml)
+
 *A quiet koi pond that lives on your desktop.*
 
 Stillwater is a cozy, relaxing idle game written in Rust. Koi glide around a small pond and
@@ -24,9 +26,37 @@ cargo run --release
 ```
 
 `cargo run` (debug) also works; the first build compiles macroquad, which takes a little while.
-The game opens a resizable 1600×1000 window (1280×800 on a 1.25× display) and creates its save
-file on first launch. The layout is designed for 1280×800 and up; below 980×640 logical pixels
-the pond is replaced by a short “make the window larger” note (the simulation keeps running).
+The game opens a resizable 1280×720 logical window (1600×900 on a 1.25× display; it fits 1366×768
+laptops and 13" Retina screens) and creates its save file on first launch. The layout is designed for 980×640 and up; below that the
+pond is replaced by a short “make the window larger” note (the simulation keeps running).
+
+Stillwater builds on **Linux, macOS, and Windows** — see [Cross-platform](#cross-platform).
+
+## Cross-platform
+
+Stillwater is a desktop game built on [macroquad](https://github.com/not-fl3/macroquad), which
+supports Linux, macOS, and Windows (and WASM/Android/iOS as future targets). CI runs formatting,
+clippy, the full test suite, and a release build on **Ubuntu, Windows, and macOS** for every push.
+
+| | Save file | F12 screenshots |
+|---|---|---|
+| **Linux/BSD** | `$XDG_DATA_HOME/stillwater/save.json` or `~/.local/share/stillwater/save.json` | `~/.local/share/stillwater/screenshots/` |
+| **macOS** | `~/Library/Application Support/stillwater/save.json` | `~/Library/Application Support/stillwater/screenshots/` |
+| **Windows** | `%APPDATA%\stillwater\save.json` | `%APPDATA%\stillwater\screenshots\` |
+
+- `STILLWATER_SAVE` and `STILLWATER_SCREENSHOT_DIR` override those locations.
+- No platform-specific code is needed for game logic, input, fonts, shaders, or save writes:
+  macroquad handles the window/GL layer, the font is bundled, and saves use temp-file + rename
+  semantics that work on all three systems. The only OS-specific code is the data path in
+  `crates/stillwater-core/src/paths.rs`, covered by per-OS tests.
+- **Downloads:** the CI workflow uploads an unsigned binary per OS as a build artifact. Cut a
+  tag and attach those binaries (or build locally with `cargo build --release` / `cargo build
+  --release --target x86_64-pc-windows-msvc` etc.) for a release.
+- **Before a public release:** Windows SmartScreen will warn on unsigned executables; macOS
+  Gatekeeper wants a signed/notarized `.app` bundle (or right-click → Open for unsigned builds);
+  a Linux `.desktop` file / tarball is worth adding. A universal macOS binary needs both
+  `x86_64-apple-darwin` and `aarch64-apple-darwin` builds combined with `lipo`.
+- **Not yet:** signed installers, auto-update, an app icon, and the web/WASM build (parked).
 
 ## Controls
 
@@ -37,7 +67,7 @@ the pond is replaced by a short “make the window larger” note (the simulatio
 | **Journal** button, or **J** | Open/close the Pond Journal |
 | **Esc**, or click outside the journal | Close the journal first; with the journal closed, **Esc** saves and quits |
 | **Calm motion** button, or **M** | Toggle gentler motion (slower koi and water, fewer ripples/particles, no card shake, softer pops) |
-| **F12** | Save a screenshot to `screenshots/stillwater-<unix>-<n>.png` |
+| **F12** | Save a screenshot to the platform's data folder (`…/stillwater/screenshots/stillwater-<unix>-<n>.png`) |
 | Close the window | Save and quit |
 
 Clicks on the HUD, top-right buttons, journal, and shop panel never drop treats. Treats can be
@@ -125,7 +155,7 @@ first meetings, so the collection stays at 24.
   click-to-feed; HUD + three shop cards with hover/buy/deny feedback; calm-motion mode; first-visit
   hint; atomic versioned saves with `.tmp`/`.bak` recovery and newer-version refusal; offline
   earnings; save-on-quit / save-on-close with failure guard; F12 screenshots; scripted autopilot.
-- **33 tests** across core rules/content/save/chapters, UI layout/hitboxes, and CLI policy/clock.
+- **35 tests** across core rules/content/save/chapters/paths, UI layout/hitboxes, and CLI policy/clock.
 
 ### Deliberately not in v0.2
 
@@ -137,8 +167,10 @@ for the next system steps.
 
 ## Saving
 
-- Location: `$XDG_DATA_HOME/stillwater/save.json`, or `~/.local/share/stillwater/save.json`.
-  Override for testing/dev with `STILLWATER_SAVE=/path/to/save.json`.
+- Location (see [Cross-platform](#cross-platform)): `$XDG_DATA_HOME/stillwater/save.json` or
+  `~/.local/share/stillwater/save.json` on Linux; `~/Library/Application Support/stillwater/save.json`
+  on macOS; `%APPDATA%\stillwater\save.json` on Windows. Override for testing/dev with
+  `STILLWATER_SAVE=/path/to/save.json` (and `STILLWATER_SCREENSHOT_DIR` for F12 screenshots).
 - Saves are pretty-printed JSON with an integer `version` (currently `2`).
 - **Migration:** v1 saves load automatically; serde defaults fill `treats_fed = 0`,
   `pond_seconds = 0`, and `claimed_chapters = []`. Every chapter needs treats fed, so a migrated
@@ -160,7 +192,7 @@ for the next system steps.
 ## Development
 
 ```bash
-cargo test --workspace      # 33 tests: core rules/content/save, UI layout, CLI policy
+cargo test --workspace      # 35 tests: core rules/content/save/paths, UI layout, CLI policy
 cargo clippy --workspace --all-targets -- -D warnings
 cargo run                    # play
 
@@ -199,8 +231,9 @@ STILLWATER_AUTOPILOT=/tmp/stillwater-demo/shots \
 cargo run
 ```
 
-The screenshots in `docs/` were captured with this (from seeded mid-game ponds; see
-`docs/GAME_DESIGN.md` for the balance rationale).
+The screenshots in `docs/` were captured with this at 1600×1000 (from seeded mid-game ponds; see
+`docs/GAME_DESIGN.md` for the balance rationale). CI also runs `fmt`, `clippy`, tests, and a
+release build on Linux, Windows, and macOS — see `.github/workflows/ci.yml`.
 
 ## Design notes
 

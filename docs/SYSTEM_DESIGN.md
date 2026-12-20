@@ -12,9 +12,10 @@ for different reasons:
 
 ```
 stillwater (root binary: macroquad app)
-  ├── crates/stillwater-core   pure rules, content, chapters, save/load
+  ├── crates/stillwater-core   pure rules, content, chapters, save/load, per-OS paths
   │     ├── content.rs         balance constants, upgrades, breeds, names, chapters
-  │     └── game.rs            Game state, costs/rates, chapters, save v1→v2, formatting
+  │     ├── game.rs            Game state, costs/rates, chapters, save v1→v2, formatting
+  │     └── paths.rs           per-OS data dir (save + screenshot locations)
   ├── crates/stillwater-cli    headless balance simulator + chapter table
   └── src/                     app
         ├── main.rs            frame loop, input, save/quit, chapter claims, wiring
@@ -98,8 +99,11 @@ full-pond finale (Stillwater: 24 koi, 12 lilies, 120 treats).
 
 ## Save format v2 and migration
 
-- Saves stay versioned JSON at `$XDG_DATA_HOME/stillwater/save.json` or
-  `~/.local/share/stillwater/save.json` (`STILLWATER_SAVE` overrides for dev).
+- Saves stay versioned JSON in the platform's user-data directory: XDG on Linux
+  (`$XDG_DATA_HOME/stillwater` or `~/.local/share/stillwater`), Application Support
+  on macOS, `%APPDATA%` on Windows. `STILLWATER_SAVE` overrides for dev; screenshots
+  go to `<data dir>/screenshots` (`STILLWATER_SCREENSHOT_DIR` overrides) so F12 works
+  even when a desktop launcher starts the game outside a writable working directory.
 - v2 adds `treats_fed`, `pond_seconds`, and `claimed_chapters`; all are
   `#[serde(default)]`, so a v1 save migrates by filling defaults and bumping the
   version. `from_save` validates ranges (including new stats), refuses newer
@@ -163,12 +167,22 @@ Two time domains remain separate: economy/idle uses wall-clock deltas (and
    contentment/flow-bonus mechanic is being evaluated for a later pass.
 5. **Audio, day cycle, web target.** None are built; the workspace/core split
    keeps the door open for a WASM adapter and a fixed-tick core later.
+6. **Desktop packaging.** CI produces unsigned release binaries per OS. Signed
+   Windows/macOS builds, a macOS `.app`/notarization, Linux `.desktop`/tarball, an
+   icon, and auto-update are still to do. The app layer intentionally uses no
+   OS-specific I/O except `paths.rs`; window sizing was chosen to fit 1366×768
+   laptops and 13" Retina screens (1280×720 default, resizable, layout down to
+   980×640).
 
 ## Verification
 
-- `cargo test --workspace` (33 tests): core rules/content/save/chapter tests, UI
+- `cargo test --workspace` (35 tests): core rules/content/save/chapter/path tests, UI
   layout hitbox/journal-fit tests, CLI policy/clock tests.
 - `cargo clippy --workspace --all-targets -- -D warnings`.
+- `.github/workflows/ci.yml`: fmt, clippy, tests, and a release build on Ubuntu,
+  Windows, and macOS; each job uploads its release binary as an artifact. The path
+  tests exercise the host OS's data-dir convention, so all three branches are
+  covered on CI.
 - `STILLWATER_AUTOPILOT=<dir>` captures a scripted desktop playthrough
   (01-start … 07-calm, including the journal) through the real click path.
 - Manual/desktop checks: save-on-close via `WM_DELETE_WINDOW`, read-only save

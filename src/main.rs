@@ -11,7 +11,7 @@ use pond::{Backdrop, Pond};
 use std::path::{Path, PathBuf};
 use stillwater_core::{
     AUTOSAVE_SECS, BREED_DEFS, FEED_COOLDOWN, Game, LoadStatus, Upgrade, breed_for_koi,
-    default_save_path, format_amount, load_game, now_unix, save_game,
+    default_save_path, default_screenshot_dir, format_amount, load_game, now_unix, save_game,
 };
 use theme::Fonts;
 use ui::{
@@ -22,10 +22,11 @@ use ui::{
 fn window_conf() -> Conf {
     Conf {
         window_title: "Stillwater".to_owned(),
-        // On this machine's 1.25x desktop scale, 1600x1000 raw gives a
-        // 1280x800 logical canvas; on a 1x display it opens a larger window.
-        window_width: 1600,
-        window_height: 1000,
+        // Initial raw size only; `main` requests a logical 1280x720 canvas once
+        // the DPI scale is known, so the layout fits laptops (1366x768, 13" Retina)
+        // and high-DPI desktops alike.
+        window_width: 1280,
+        window_height: 720,
         window_resizable: true,
         sample_count: 4,
         ..Default::default()
@@ -37,6 +38,18 @@ async fn main() {
     // We handle the window-close button ourselves, so progress is saved
     // before the process exits.
     prevent_quit();
+
+    // `window_conf` sets a raw pixel size before the DPI scale is known. Ask for
+    // a fixed *logical* 1280x720 canvas so the layout is the same on 1x, 1.25x,
+    // and Retina desktops. On a 1.25x display this opens a 1600x900 window; on a
+    // 1x display it stays 1280x720. Layout supports down to 980x640.
+    for _ in 0..4 {
+        if (screen_width() - 1280.0).abs() <= 0.5 && (screen_height() - 720.0).abs() <= 0.5 {
+            break;
+        }
+        request_new_screen_size(1280.0, 720.0);
+        next_frame().await;
+    }
 
     let save_path = default_save_path();
     let loaded = load_game(&save_path, now_unix());
@@ -116,8 +129,7 @@ async fn main() {
         if is_key_pressed(KeyCode::F12) {
             shot_seq = shot_seq.wrapping_add(1);
             shot_requests.push(
-                PathBuf::from("screenshots")
-                    .join(format!("stillwater-{}-{shot_seq}.png", now_unix())),
+                default_screenshot_dir().join(format!("stillwater-{}-{shot_seq}.png", now_unix())),
             );
         }
 

@@ -455,23 +455,6 @@ impl fmt::Display for SaveError {
 
 impl std::error::Error for SaveError {}
 
-/// Where the save lives. `STILLWATER_SAVE` overrides it for tests and dev.
-pub fn default_save_path() -> PathBuf {
-    if let Some(custom) = std::env::var_os("STILLWATER_SAVE").filter(|v| !v.is_empty()) {
-        return PathBuf::from(custom);
-    }
-    let base = std::env::var_os("XDG_DATA_HOME")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var_os("HOME")
-                .filter(|v| !v.is_empty())
-                .map(|home| PathBuf::from(home).join(".local").join("share"))
-        })
-        .unwrap_or_else(|| PathBuf::from("."));
-    base.join("stillwater").join("save.json")
-}
-
 fn sibling(path: &Path, suffix: &str) -> PathBuf {
     let mut name = path.as_os_str().to_os_string();
     name.push(suffix);

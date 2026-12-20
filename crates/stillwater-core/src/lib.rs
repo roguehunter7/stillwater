@@ -5,6 +5,8 @@
 
 pub mod content;
 mod game;
+mod paths;
 
 pub use content::*;
 pub use game::*;
+pub use paths::*;
