@@ -1,0 +1,11 @@
+[package]
+name = "stillwater-core"
+version = "0.2.0"
+edition = "2024"
+description = "Pure rules, content, and save handling for Stillwater"
+license = "MIT"
+repository = "https://github.com/roguehunter7/stillwater"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

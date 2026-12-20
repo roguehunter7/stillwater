@@ -1,0 +1,10 @@
+[package]
+name = "stillwater-cli"
+version = "0.2.0"
+edition = "2024"
+description = "Headless balance and content tools for Stillwater"
+license = "MIT"
+repository = "https://github.com/roguehunter7/stillwater"
+
+[dependencies]
+stillwater-core = { path = "../stillwater-core" }

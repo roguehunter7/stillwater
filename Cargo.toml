@@ -1,0 +1,21 @@
+[package]
+name = "stillwater"
+version = "0.2.0"
+edition = "2024"
+description = "A quiet koi pond idle game"
+license = "MIT"
+repository = "https://github.com/roguehunter7/stillwater"
+
+[workspace]
+members = [".", "crates/stillwater-core", "crates/stillwater-cli"]
+resolver = "3"
+
+[dependencies]
+macroquad = "0.4.16"
+stillwater-core = { path = "crates/stillwater-core" }
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

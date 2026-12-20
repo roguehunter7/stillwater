@@ -1,0 +1,8 @@
+/target
+*.save
+*.save.bak
+*.save.tmp
+/screenshots/
+.ptc-repl-*
+*.log
+.DS_Store
